@@ -10,6 +10,7 @@ import {
   Share2,
   Check,
   ChevronUp,
+  Pencil,
 } from "lucide-react";
 import { MenuItem, PriceOption } from "@/data/menu";
 
@@ -50,6 +51,7 @@ export function OrderTray({
 }: OrderTrayProps) {
   const setIsOpen = onOpenChange;
   const [copied, setCopied] = useState(false);
+  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
 
   const totalCount = tray.reduce((sum, i) => sum + i.quantity, 0);
   const totalUsd = tray.reduce((sum, i) => sum + i.price.usd * i.quantity, 0);
@@ -206,10 +208,15 @@ export function OrderTray({
                           (${entry.price.usd.toFixed(2)})
                         </span>
                       </div>
+                      {entry.note?.trim() && editingNoteId !== entry.cartId ? (
+                        <p className="text-[11px] text-stone-500 truncate mt-0.5 font-khmer">
+                          📝 {entry.note.trim()}
+                        </p>
+                      ) : null}
                     </div>
 
                     {/* Quantity controls */}
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1">
                       <div className="flex items-center bg-stone-100 rounded-lg p-0.5 border border-stone-200">
                         <button
                           onClick={() => onUpdateQuantity(entry.cartId, -1)}
@@ -229,6 +236,24 @@ export function OrderTray({
                       </div>
 
                       <button
+                        type="button"
+                        onClick={() =>
+                          setEditingNoteId((current) =>
+                            current === entry.cartId ? null : entry.cartId
+                          )
+                        }
+                        title="ចំណាំ"
+                        aria-label="ចំណាំ"
+                        className={`p-1.5 transition-colors ${
+                          editingNoteId === entry.cartId || entry.note?.trim()
+                            ? "text-[#8E583C]"
+                            : "text-stone-300 hover:text-stone-600"
+                        }`}
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+
+                      <button
                         onClick={() => onRemoveItem(entry.cartId)}
                         className="p-1.5 text-stone-300 hover:text-rose-500 transition-colors"
                       >
@@ -237,14 +262,23 @@ export function OrderTray({
                     </div>
                   </div>
 
-                  <input
-                    type="text"
-                    value={entry.note ?? ""}
-                    onChange={(e) => onUpdateNote(entry.cartId, e.target.value)}
-                    maxLength={120}
-                    placeholder="ចំណាំ (ឧ. មិនដាក់ស្ករ, កាហ្វេតិច...)"
-                    className="w-full px-3 py-1.5 rounded-xl border border-stone-200 bg-stone-50/70 text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#8E583C]/25 focus:border-[#8E583C] font-khmer"
-                  />
+                  {editingNoteId === entry.cartId ? (
+                    <input
+                      type="text"
+                      autoFocus
+                      value={entry.note ?? ""}
+                      onChange={(e) => onUpdateNote(entry.cartId, e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          setEditingNoteId(null);
+                        }
+                      }}
+                      maxLength={120}
+                      placeholder="ចំណាំ (ឧ. មិនដាក់ស្ករ, កាហ្វេតិច...)"
+                      className="w-full px-3 py-1.5 rounded-xl border border-stone-200 bg-stone-50/70 text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#8E583C]/25 focus:border-[#8E583C] font-khmer"
+                    />
+                  ) : null}
                 </div>
               ))}
             </div>
