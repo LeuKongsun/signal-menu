@@ -36,6 +36,7 @@ interface OrderItemInput {
   nameEn: string;
   size?: string;
   quantity: number;
+  note?: string;
   priceRiel: number;
   priceUsd: number;
 }

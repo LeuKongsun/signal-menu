@@ -19,11 +19,13 @@ export interface TrayItem {
   size: "regular" | "large";
   price: PriceOption;
   quantity: number;
+  note?: string;
 }
 
 interface OrderTrayProps {
   tray: TrayItem[];
   onUpdateQuantity: (cartId: string, delta: number) => void;
+  onUpdateNote: (cartId: string, note: string) => void;
   onRemoveItem: (cartId: string) => void;
   onClearTray: () => void;
   onProceedToCheckout: () => void;
@@ -37,6 +39,7 @@ interface OrderTrayProps {
 export function OrderTray({
   tray,
   onUpdateQuantity,
+  onUpdateNote,
   onRemoveItem,
   onClearTray,
   onProceedToCheckout,
@@ -61,6 +64,7 @@ export function OrderTray({
         ? ` (${entry.size === "regular" ? "ធម្មតា" : "ធំ"})`
         : "";
       text += `${idx + 1}. ${entry.item.nameKh} / ${entry.item.nameEn}${sizeLabel}\n`;
+      if (entry.note?.trim()) text += `   ចំណាំ: ${entry.note.trim()}\n`;
       text += `   ចំនួន: ${entry.quantity}x • ${(entry.price.riel * entry.quantity).toLocaleString()}៛ ($${(entry.price.usd * entry.quantity).toFixed(2)})\n`;
     });
     text += "---------------------------\n";
@@ -171,65 +175,76 @@ export function OrderTray({
               {tray.map((entry) => (
                 <div
                   key={entry.cartId}
-                  className="pt-3 first:pt-0 flex items-center justify-between gap-3"
+                  className="pt-3 first:pt-0 space-y-2"
                 >
-                  {/* Drink Thumbnail */}
-                  <div className="w-11 h-11 rounded-xl bg-[#FAF7F2] flex items-center justify-center shrink-0 overflow-hidden border border-stone-200/70 p-0.5">
-                    <img
-                      src={entry.item.image}
-                      alt={entry.item.nameEn}
-                      className="h-full w-auto object-contain"
-                    />
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    <div className="font-khmer font-bold text-stone-900 text-sm truncate">
-                      {entry.item.nameKh}
+                  <div className="flex items-center justify-between gap-3">
+                    {/* Drink Thumbnail */}
+                    <div className="w-11 h-11 rounded-xl bg-[#FAF7F2] flex items-center justify-center shrink-0 overflow-hidden border border-stone-200/70 p-0.5">
+                      <img
+                        src={entry.item.image}
+                        alt={entry.item.nameEn}
+                        className="h-full w-auto object-contain"
+                      />
                     </div>
-                    <div className="text-xs text-stone-500 flex items-center gap-1.5 truncate">
-                      <span>{entry.item.nameEn}</span>
-                      {entry.item.prices.large && (
-                        <span className="px-1.5 py-0.2 rounded text-[10px] font-bold font-khmer bg-amber-100 text-amber-800">
-                          {entry.size === "regular" ? "ធម្មតា" : "ធំ"}
+
+                    <div className="flex-1 min-w-0">
+                      <div className="font-khmer font-bold text-stone-900 text-sm truncate">
+                        {entry.item.nameKh}
+                      </div>
+                      <div className="text-xs text-stone-500 flex items-center gap-1.5 truncate">
+                        <span>{entry.item.nameEn}</span>
+                        {entry.item.prices.large && (
+                          <span className="px-1.5 py-0.2 rounded text-[10px] font-bold font-khmer bg-amber-100 text-amber-800">
+                            {entry.size === "regular" ? "ធម្មតា" : "ធំ"}
+                          </span>
+                        )}
+                      </div>
+                      {/* Price with KHR first */}
+                      <div className="text-xs font-semibold text-[#8E583C] mt-0.5">
+                        {entry.price.riel.toLocaleString()}៛
+                        <span className="text-stone-400 font-normal ml-1">
+                          (${entry.price.usd.toFixed(2)})
                         </span>
-                      )}
+                      </div>
                     </div>
-                    {/* Price with KHR first */}
-                    <div className="text-xs font-semibold text-[#8E583C] mt-0.5">
-                      {entry.price.riel.toLocaleString()}៛
-                      <span className="text-stone-400 font-normal ml-1">
-                        (${entry.price.usd.toFixed(2)})
-                      </span>
+
+                    {/* Quantity controls */}
+                    <div className="flex items-center gap-2">
+                      <div className="flex items-center bg-stone-100 rounded-lg p-0.5 border border-stone-200">
+                        <button
+                          onClick={() => onUpdateQuantity(entry.cartId, -1)}
+                          className="w-7 h-7 flex items-center justify-center text-stone-600 hover:text-stone-900 hover:bg-white rounded-md transition-colors"
+                        >
+                          <Minus className="w-3.5 h-3.5" />
+                        </button>
+                        <span className="w-7 text-center font-bold text-sm text-stone-900">
+                          {entry.quantity}
+                        </span>
+                        <button
+                          onClick={() => onUpdateQuantity(entry.cartId, 1)}
+                          className="w-7 h-7 flex items-center justify-center text-stone-600 hover:text-stone-900 hover:bg-white rounded-md transition-colors"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+
+                      <button
+                        onClick={() => onRemoveItem(entry.cartId)}
+                        className="p-1.5 text-stone-300 hover:text-rose-500 transition-colors"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
                     </div>
                   </div>
 
-                  {/* Quantity controls */}
-                  <div className="flex items-center gap-2">
-                    <div className="flex items-center bg-stone-100 rounded-lg p-0.5 border border-stone-200">
-                      <button
-                        onClick={() => onUpdateQuantity(entry.cartId, -1)}
-                        className="w-7 h-7 flex items-center justify-center text-stone-600 hover:text-stone-900 hover:bg-white rounded-md transition-colors"
-                      >
-                        <Minus className="w-3.5 h-3.5" />
-                      </button>
-                      <span className="w-7 text-center font-bold text-sm text-stone-900">
-                        {entry.quantity}
-                      </span>
-                      <button
-                        onClick={() => onUpdateQuantity(entry.cartId, 1)}
-                        className="w-7 h-7 flex items-center justify-center text-stone-600 hover:text-stone-900 hover:bg-white rounded-md transition-colors"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-
-                    <button
-                      onClick={() => onRemoveItem(entry.cartId)}
-                      className="p-1.5 text-stone-300 hover:text-rose-500 transition-colors"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
+                  <input
+                    type="text"
+                    value={entry.note ?? ""}
+                    onChange={(e) => onUpdateNote(entry.cartId, e.target.value)}
+                    maxLength={120}
+                    placeholder="ចំណាំ (ឧ. មិនដាក់ស្ករ, កាហ្វេតិច...)"
+                    className="w-full px-3 py-1.5 rounded-xl border border-stone-200 bg-stone-50/70 text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#8E583C]/25 focus:border-[#8E583C] font-khmer"
+                  />
                 </div>
               ))}
             </div>

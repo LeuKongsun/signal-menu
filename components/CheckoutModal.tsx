@@ -93,6 +93,7 @@ export function CheckoutModal({
               : "Large"
             : "",
           quantity: t.quantity,
+          note: t.note?.trim() || undefined,
           priceRiel: t.price.riel * t.quantity,
           priceUsd: t.price.usd * t.quantity,
         })),

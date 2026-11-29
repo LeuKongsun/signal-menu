@@ -35,6 +35,7 @@ export interface OrderRecord {
     nameEn: string;
     size?: string;
     quantity: number;
+    note?: string;
     priceRiel: number;
     priceUsd: number;
   }>;

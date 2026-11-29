@@ -21,17 +21,17 @@ import { useTelegramWebApp } from "@/lib/useTelegramWebApp";
 import QRCode from "qrcode";
 
 const TRAY_STORAGE_KEY = "signal-tray-v1";
-type StoredTrayEntry = { id: string; size: "regular" | "large"; quantity: number };
+type StoredTrayEntry = { id: string; size: "regular" | "large"; quantity: number; note?: string };
 
 /** Rebuilds the saved tray from the current menu, so stale prices or removed drinks drop out. */
 function loadSavedTray(): TrayItem[] {
   try {
     const saved = JSON.parse(localStorage.getItem(TRAY_STORAGE_KEY) || "[]") as StoredTrayEntry[];
-    return saved.flatMap(({ id, size, quantity }) => {
+    return saved.flatMap(({ id, size, quantity, note }) => {
       const item = MENU_ITEMS.find((m) => m.id === id);
       const price = size === "large" ? item?.prices.large : item?.prices.regular;
       if (!item || !price || !(quantity > 0)) return [];
-      return [{ cartId: `${id}-${size}`, item, size, price, quantity }];
+      return [{ cartId: `${id}-${size}`, item, size, price, quantity, note }];
     });
   } catch {
     return [];
@@ -122,10 +122,11 @@ export function MenuApp() {
   useEffect(() => {
     if (!trayLoaded) return;
     try {
-      const entries: StoredTrayEntry[] = tray.map(({ item, size, quantity }) => ({
+      const entries: StoredTrayEntry[] = tray.map(({ item, size, quantity, note }) => ({
         id: item.id,
         size,
         quantity,
+        ...(note ? { note } : {}),
       }));
       localStorage.setItem(TRAY_STORAGE_KEY, JSON.stringify(entries));
     } catch {
@@ -229,6 +230,14 @@ export function MenuApp() {
           return entry;
         })
         .filter(Boolean) as TrayItem[]
+    );
+  };
+
+  const handleUpdateNote = (cartId: string, note: string) => {
+    setTray((prev) =>
+      prev.map((entry) =>
+        entry.cartId === cartId ? { ...entry, note } : entry
+      )
     );
   };
 
@@ -434,6 +443,7 @@ export function MenuApp() {
         <OrderTray
           tray={tray}
           onUpdateQuantity={handleUpdateQuantity}
+          onUpdateNote={handleUpdateNote}
           onRemoveItem={handleRemoveItem}
           onClearTray={handleClearTray}
           onProceedToCheckout={() => setIsCheckoutModalOpen(true)}

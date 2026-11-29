@@ -54,7 +54,7 @@ export function staffOrderText(order: OrderRecord, statusLine: string) {
   const itemsText = order.items
     .map(
       (i, idx) =>
-        `${idx + 1}. <b>${escapeHtml(i.nameKh)}</b> / ${escapeHtml(i.nameEn)}${i.size ? ` (${escapeHtml(i.size)})` : ""}\n   ↳ <b>${i.quantity}x</b> • ${i.priceRiel.toLocaleString()}៛ ($${i.priceUsd.toFixed(2)})`
+        `${idx + 1}. <b>${escapeHtml(i.nameKh)}</b> / ${escapeHtml(i.nameEn)}${i.size ? ` (${escapeHtml(i.size)})` : ""}\n   ↳ <b>${i.quantity}x</b> • ${i.priceRiel.toLocaleString()}៛ ($${i.priceUsd.toFixed(2)})${i.note ? `\n   📝 <i>${escapeHtml(i.note)}</i>` : ""}`
     )
     .join("\n");
 
@@ -105,7 +105,7 @@ function itemLines(order: OrderRecord) {
   return order.items
     .map(
       (i) =>
-        `• ${escapeHtml(i.nameKh || i.nameEn)}${i.size ? ` (${escapeHtml(i.size)})` : ""} ×${i.quantity} — ${(order.currency ?? "KHR") === "USD" ? `$${i.priceUsd.toFixed(2)}` : `${i.priceRiel.toLocaleString("en-US")}៛`}`
+        `• ${escapeHtml(i.nameKh || i.nameEn)}${i.size ? ` (${escapeHtml(i.size)})` : ""} ×${i.quantity} — ${(order.currency ?? "KHR") === "USD" ? `$${i.priceUsd.toFixed(2)}` : `${i.priceRiel.toLocaleString("en-US")}៛`}${i.note ? ` (${escapeHtml(i.note)})` : ""}`
     )
     .join("\n");
 }
