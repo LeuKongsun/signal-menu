@@ -5,6 +5,7 @@ import {
   canAdvanceOrderStatus,
   getOrder,
   isOrderClosed,
+  listOrders,
   saveOrder,
 } from "@/lib/orderStore";
 import {
@@ -24,6 +25,41 @@ const statusSchema = z.object({
   orderNumber: z.string().regex(/^SIG-\d{4}$/),
   status: z.enum(["pending", "confirmed", "preparing", "ready", "completed", "cancelled"]),
 });
+
+export async function GET(request: NextRequest) {
+  if (!validOnlineOrderSecret(request)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+  const orders = await listOrders(200);
+  return NextResponse.json(
+    {
+      orders: orders.map((order) => ({
+        orderNumber: order.orderNumber,
+        idempotencyKey: `miniapp-sync:${order.orderNumber}`,
+        customerName: order.customerName,
+        currency: order.currency ?? "KHR",
+        customerPhone: order.customerPhone,
+        customerNotes: order.customerNotes,
+        paymentMethod: order.paymentMethod,
+        paymentStatus: order.abaPayment ?? "unpaid",
+        status: order.status,
+        items: order.items.map((item) => ({
+          ...item,
+          priceRiel: Math.round(item.priceRiel * 100),
+          priceUsd: Math.round(item.priceUsd * 100),
+        })),
+        totalRiel: Math.round(order.totalRiel * 100),
+        totalUsd: Math.round(order.totalUsd * 100),
+        customerTelegramId: order.customerTelegram?.id
+          ? String(order.customerTelegram.id)
+          : undefined,
+        createdAt: order.createdAt,
+        updatedAt: order.updatedAt,
+      })),
+    },
+    { headers: { "Cache-Control": "no-store" } }
+  );
+}
 
 export async function POST(request: NextRequest) {
   if (!validOnlineOrderSecret(request)) {

@@ -1,4 +1,4 @@
-import { kvGet, kvSet } from "@/lib/kv";
+import { kvGet, kvList, kvSet } from "@/lib/kv";
 import type { OrderCopy } from "@/lib/telegram";
 
 export type OrderStatus = "pending" | "confirmed" | "preparing" | "ready" | "completed" | "cancelled";
@@ -79,6 +79,13 @@ export async function saveOrder(record: OrderRecord): Promise<void> {
   await kvSet(orderKey(record.orderNumber), record, {
     ttlSeconds: ORDER_TTL_SECONDS,
   });
+}
+
+export async function listOrders(limit = 200): Promise<OrderRecord[]> {
+  const orders = await kvList<OrderRecord>("order:", limit);
+  return orders.sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  );
 }
 
 export async function updateOrderStatus(

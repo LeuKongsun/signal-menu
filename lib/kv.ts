@@ -91,3 +91,50 @@ export async function kvSet(
   });
   return true;
 }
+
+export async function kvList<T>(prefix: string, limit = 200): Promise<T[]> {
+  if (restConfig()) {
+    const keys: string[] = [];
+    let cursor = "0";
+    do {
+      const [nextCursor, batch] = await redis<[string, string[]]>(
+        ["SCAN", cursor, "MATCH", `${prefix}*`, "COUNT", 200]
+      );
+      cursor = nextCursor;
+      for (const key of batch) {
+        if (!keys.includes(key)) keys.push(key);
+        if (keys.length >= limit) break;
+      }
+    } while (cursor !== "0" && keys.length < limit);
+
+    if (!keys.length) return [];
+    const values = await redis<Array<string | null>>(["MGET", ...keys]);
+    const items: T[] = [];
+    for (const raw of values) {
+      if (!raw) continue;
+      try {
+        items.push(JSON.parse(raw) as T);
+      } catch {
+        // Skip malformed entry
+      }
+    }
+    return items;
+  }
+
+  const now = Date.now();
+  const items: T[] = [];
+  for (const [key, entry] of memory().entries()) {
+    if (!key.startsWith(prefix)) continue;
+    if (entry.expiresAt && entry.expiresAt < now) {
+      memory().delete(key);
+      continue;
+    }
+    try {
+      items.push(JSON.parse(entry.value) as T);
+    } catch {
+      // Skip malformed entry
+    }
+    if (items.length >= limit) break;
+  }
+  return items;
+}
