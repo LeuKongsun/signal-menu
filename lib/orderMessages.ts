@@ -92,6 +92,9 @@ export function staffOrderText(order: OrderRecord, statusLine: string) {
     `📋 <b>ភេសជ្ជៈ៖</b>`,
     itemsText,
     `--------------------------------`,
+    order.discountRiel && order.discountRiel > 0
+      ? `🎁 <b>បញ្ចុះតម្លៃ (Mini App 15%)៖</b> -${formatOrderAmount(order, order.discountRiel, order.discountUsd ?? 0)}`
+      : null,
     `💰 <b>សរុប៖</b> <b>${formatOrderAmount(order, order.totalRiel, order.totalUsd)}</b>`,
     order.customerNotes ? `\n📝 <b>ចំណាំ៖</b> <i>${escapeHtml(order.customerNotes)}</i>` : null,
     `--------------------------------`,
@@ -155,6 +158,9 @@ export function customerReceiptText(order: OrderRecord, { withItems = true } = {
     progressLine(order.status),
     ``,
     ...(withItems ? [itemLines(order), ``] : []),
+    ...(order.discountRiel && order.discountRiel > 0
+      ? [`🎁 បញ្ចុះតម្លៃ (15%)៖ -${formatOrderAmount(order, order.discountRiel, order.discountUsd ?? 0)}`]
+      : []),
     `<b>សរុប៖ ${formatOrderAmount(order, order.totalRiel, order.totalUsd)}</b>`,
     `ការទូទាត់៖ ${paymentText}`,
   ].join("\n");

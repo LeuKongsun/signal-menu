@@ -151,6 +151,12 @@ export async function renderReceiptImage(order: OrderRecord): Promise<Uint8Array
 
           <Divider />
 
+          {order.discountRiel && order.discountRiel > 0 ? (
+            <Row
+              label="Mini App -15%"
+              value={`-${order.discountRiel.toLocaleString("en-US")}៛`}
+            />
+          ) : null}
           <Row label="Total" value={`${order.totalRiel.toLocaleString("en-US")}៛`} strong />
           <Row label="" value={`≈ $${order.totalUsd.toFixed(2)}`} />
           <Row

@@ -18,6 +18,7 @@ import { BottomNav, NavTab } from "./BottomNav";
 import { LoyaltyCardView } from "./LoyaltyCardView";
 import { Coffee, QrCode, SearchX, X } from "lucide-react";
 import { useTelegramWebApp } from "@/lib/useTelegramWebApp";
+import { calculateMiniAppTotals } from "@/lib/orderPricing";
 import QRCode from "qrcode";
 
 const TRAY_STORAGE_KEY = "signal-tray-v1";
@@ -135,7 +136,8 @@ export function MenuApp() {
   }, [tray, trayLoaded]);
 
   const trayCount = tray.reduce((sum, i) => sum + i.quantity, 0);
-  const trayRiel = tray.reduce((sum, i) => sum + i.price.riel * i.quantity, 0);
+  const subtotalRiel = tray.reduce((sum, i) => sum + i.price.riel * i.quantity, 0);
+  const { totalRiel: trayRiel } = calculateMiniAppTotals(subtotalRiel, 0);
 
   // Inside Telegram, Telegram's own bottom button drives the order flow
   useEffect(() => {

@@ -30,6 +30,7 @@ import { renderReceiptImage } from "@/lib/receiptImage";
 import { ABA_PAYMENT_ENABLED } from "@/lib/aba";
 import { ensureLoyaltyCard } from "@/lib/loyaltyStore";
 import { syncOnlineOrderToPos } from "@/lib/onlineOrderBridge";
+import { calculateMiniAppTotals } from "@/lib/orderPricing";
 
 interface OrderItemInput {
   nameKh: string;
@@ -276,6 +277,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const subtotalRiel = order.items.reduce((sum, item) => sum + item.priceRiel, 0);
+    const subtotalUsd = order.items.reduce((sum, item) => sum + item.priceUsd, 0);
+    const { discountRiel, totalRiel, discountUsd, totalUsd } = calculateMiniAppTotals(
+      subtotalRiel,
+      subtotalUsd
+    );
+
     const now = new Date().toISOString();
     const record = await storeWithUniqueNumber({
       currency,
@@ -284,8 +292,10 @@ export async function POST(req: NextRequest) {
       customerNotes: order.customerNotes || undefined,
       status: "pending",
       items: order.items,
-      totalRiel: order.totalRiel,
-      totalUsd: order.totalUsd,
+      totalRiel,
+      totalUsd,
+      discountRiel,
+      discountUsd,
       paymentMethod: order.paymentMethod,
       abaPayment: order.paymentMethod === "aba" ? "unpaid" : undefined,
       staffStatusLine: PENDING_STATUS_LINE,

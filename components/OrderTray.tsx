@@ -13,6 +13,7 @@ import {
   Pencil,
 } from "lucide-react";
 import { MenuItem, PriceOption } from "@/data/menu";
+import { calculateMiniAppTotals, MINIAPP_DISCOUNT_PERCENT } from "@/lib/orderPricing";
 
 export interface TrayItem {
   cartId: string;
@@ -54,8 +55,12 @@ export function OrderTray({
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
 
   const totalCount = tray.reduce((sum, i) => sum + i.quantity, 0);
-  const totalUsd = tray.reduce((sum, i) => sum + i.price.usd * i.quantity, 0);
-  const totalRiel = tray.reduce((sum, i) => sum + i.price.riel * i.quantity, 0);
+  const subtotalUsd = tray.reduce((sum, i) => sum + i.price.usd * i.quantity, 0);
+  const subtotalRiel = tray.reduce((sum, i) => sum + i.price.riel * i.quantity, 0);
+  const { discountRiel, totalRiel, discountUsd, totalUsd } = calculateMiniAppTotals(
+    subtotalRiel,
+    subtotalUsd
+  );
 
   if (totalCount === 0) return null;
 
@@ -70,6 +75,9 @@ export function OrderTray({
       text += `   ចំនួន: ${entry.quantity}x • ${(entry.price.riel * entry.quantity).toLocaleString()}៛ ($${(entry.price.usd * entry.quantity).toFixed(2)})\n`;
     });
     text += "---------------------------\n";
+    if (discountRiel > 0) {
+      text += `🎁 បញ្ចុះតម្លៃ ${MINIAPP_DISCOUNT_PERCENT}%: -${discountRiel.toLocaleString()}៛ (-$${discountUsd.toFixed(2)})\n`;
+    }
     text += `💰 សរុប: ${totalRiel.toLocaleString()}៛ ($${totalUsd.toFixed(2)})\n`;
     text += "📍 SIGNAL Cafe";
 
@@ -285,6 +293,14 @@ export function OrderTray({
 
             {/* Footer Summary */}
             <div className="p-4 bg-[#FAF7F2] border-t border-stone-200 space-y-3 font-khmer">
+              {discountRiel > 0 && (
+                <div className="flex items-center justify-between text-xs text-emerald-700 font-semibold">
+                  <span>បញ្ចុះតម្លៃ Mini App ({MINIAPP_DISCOUNT_PERCENT}%)៖</span>
+                  <span>
+                    -{discountRiel.toLocaleString()} ៛ (-${discountUsd.toFixed(2)})
+                  </span>
+                </div>
+              )}
               <div className="flex items-center justify-between">
                 <span className="text-stone-500 font-medium text-sm">
                   តម្លៃសរុប៖
@@ -292,6 +308,11 @@ export function OrderTray({
                 <div className="text-right">
                   {/* Primary Total in KHR */}
                   <div className="font-extrabold text-xl sm:text-2xl text-[#8E583C]">
+                    {discountRiel > 0 && (
+                      <span className="text-xs font-normal text-stone-400 line-through mr-2">
+                        {subtotalRiel.toLocaleString()} ៛
+                      </span>
+                    )}
                     {totalRiel.toLocaleString()} ៛
                   </div>
                   {/* Secondary Total in USD */}

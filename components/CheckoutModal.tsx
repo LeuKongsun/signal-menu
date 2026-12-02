@@ -12,6 +12,7 @@ import {
 import { TrayItem } from "./OrderTray";
 import type { TelegramWebApp } from "@/lib/useTelegramWebApp";
 import { ABA_PAYMENT_ENABLED } from "@/lib/aba";
+import { calculateMiniAppTotals, MINIAPP_DISCOUNT_PERCENT } from "@/lib/orderPricing";
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -55,8 +56,12 @@ export function CheckoutModal({
   } | null>(null);
 
   const totalCount = tray.reduce((sum, i) => sum + i.quantity, 0);
-  const totalUsd = tray.reduce((sum, i) => sum + i.price.usd * i.quantity, 0);
-  const totalRiel = tray.reduce((sum, i) => sum + i.price.riel * i.quantity, 0);
+  const subtotalUsd = tray.reduce((sum, i) => sum + i.price.usd * i.quantity, 0);
+  const subtotalRiel = tray.reduce((sum, i) => sum + i.price.riel * i.quantity, 0);
+  const { discountRiel, totalRiel, discountUsd, totalUsd } = calculateMiniAppTotals(
+    subtotalRiel,
+    subtotalUsd
+  );
   const selectedCurrency: "KHR" | "USD" = currencyMode === "usd" ? "USD" : "KHR";
   const orderCurrency = paymentMethod === "aba" ? "KHR" : selectedCurrency;
   const orderTotal = orderCurrency === "KHR"
@@ -206,6 +211,16 @@ export function CheckoutModal({
                   <span>ចំនួន៖</span>
                   <span>{totalCount} កែវ</span>
                 </div>
+                {discountRiel > 0 && (
+                  <div className="flex justify-between text-emerald-700 font-khmer font-semibold">
+                    <span>បញ្ចុះតម្លៃ ({MINIAPP_DISCOUNT_PERCENT}%)៖</span>
+                    <span>
+                      {completedOrder.currency === "USD"
+                        ? `-$${discountUsd.toFixed(2)}`
+                        : `-${discountRiel.toLocaleString()} ៛`}
+                    </span>
+                  </div>
+                )}
                 <div className="flex justify-between text-stone-600 font-khmer">
                   <span>សរុប៖</span>
                   <span className="font-bold text-[#8E583C]">

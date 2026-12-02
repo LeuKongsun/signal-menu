@@ -41,6 +41,8 @@ export interface OrderRecord {
   }>;
   totalRiel: number;
   totalUsd: number;
+  discountRiel?: number;
+  discountUsd?: number;
   paymentMethod: "aba" | "cash";
   /** Telegram user who ordered through the Mini App; the bot messages them on status changes. */
   customerTelegram?: { id: number; name: string; username?: string };
