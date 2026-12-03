@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
   if (!validOnlineOrderSecret(request)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
-  const orders = await listOrders(200);
+  const orders = await listOrders(50);
   return NextResponse.json(
     {
       orders: orders.map((order) => ({
